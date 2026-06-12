@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repaint — Wall Colour Visualiser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#F6F2EB;
+    --paper:#FFFDF9;
+    --ink:#2B2722;
+    --ink-soft:#6B6258;
+    --clay:#C1633D;
+    --clay-dark:#A24F30;
+    --sage:#7C8B6F;
+    --line:#E4DCD1;
+    --gold:#D9A94A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--cream);
+    color:var(--ink);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:980px;
+    margin:0 auto;
+    padding:32px 20px 56px;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:8px;
+  }
+  .swatch-mark{
+    width:32px;height:32px;border-radius:8px;flex-shrink:0;
+    background:linear-gradient(135deg, var(--clay) 0%, var(--gold) 55%, var(--sage) 100%);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:28px;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .lead{
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0 0 26px;
+    line-height:1.5;
+    max-width:560px;
+  }
+
+  .panel{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:18px;
+  }
+
+  /* Step row */
+  .steps{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:18px;
+    margin-bottom:18px;
+  }
+  @media (max-width: 720px){ .steps{grid-template-columns:1fr;} }
+
+  .step-eyebrow{
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--clay);
+    font-weight:700;
+    margin-bottom:6px;
+  }
+  .panel h2{
+    font-family:'Fraunces', serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 4px;
+  }
+  .panel p.hint{
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1.5;
+    margin:0 0 12px;
+  }
+
+  /* Upload */
+  .dropzone{
+    border:1.5px dashed var(--line);
+    border-radius:10px;
+    padding:18px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+    background:var(--cream);
+    display:block;
+  }
+  .dropzone:hover{border-color:var(--clay); background:#FBF6F0;}
+  .dropzone svg{width:24px;height:24px;color:var(--ink-soft);margin-bottom:6px;}
+  .dropzone .label{font-size:13px;font-weight:600;}
+  .dropzone .sub{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  input[type=file]{display:none;}
+
+  /* Colour swatches */
+  .swatch-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .swatch{
+    width:32px;height:32px;
+    border-radius:8px;
+    cursor:pointer;
+    border:2px solid transparent;
+    transition:transform .1s ease, border-color .1s ease;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+  }
+  .swatch:hover{transform:translateY(-2px);}
+  .swatch.active{border-color:var(--ink);}
+  .custom-color-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .custom-color-row input[type=color]{
+    width:44px;height:36px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:0;
+    cursor:pointer;
+    background:none;
+  }
+  .custom-color-row .hexlabel{
+    font-size:12px;
+    color:var(--ink-soft);
+    font-variant-numeric:tabular-nums;
+  }
+  .custom-color-row input[type=color]:disabled{opacity:0.4; cursor:not-allowed;}
+
+  /* sensitivity */
+  .field{margin-top:14px;}
+  .field label{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .field label span.val{ color:var(--clay); font-weight:700; }
+  input[type=range]{
+    width:100%;
+    -webkit-appearance:none;
+    height:4px;
+    border-radius:2px;
+    background:var(--line);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:15px;height:15px;border-radius:50%;
+    background:var(--clay);
+    cursor:pointer;
+    border:2px solid var(--paper);
+    box-shadow:0 0 0 1px var(--line);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:15px;height:15px;border-radius:50%;
+    background:var(--clay);
+    cursor:pointer;
+    border:2px solid var(--paper);
+  }
+  input[type=range]:disabled{opacity:0.4;}
+
+  /* Canvas area */
+  .canvas-stage{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:repeating-conic-gradient(#F0EAE0 0% 25%, var(--cream) 0% 50%) 50% / 24px 24px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    overflow:hidden;
+    position:relative;
+    min-height:360px;
+  }
+  .canvas-stage canvas{
+    max-width:100%;
+    max-height:520px;
+    display:block;
+    cursor:crosshair;
+  }
+  .empty-state{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:40px;
+    max-width:340px;
+  }
+  .empty-state .swatch-mark-lg{
+    width:48px;height:48px;border-radius:12px;margin:0 auto 14px;
+    background:linear-gradient(135deg, var(--clay) 0%, var(--gold) 55%, var(--sage) 100%);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+  }
+
+  .footer-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:14px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    color:var(--ink-soft);
+    background:var(--cream);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:6px 12px;
+  }
+  .badge .dot{width:8px;height:8px;border-radius:50%;}
+
+  button.action{
+    font-family:inherit;
+    font-size:13px;
+    font-weight:600;
+    padding:9px 14px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+    transition:all .12s ease;
+  }
+  button.action:hover:not(:disabled){border-color:var(--ink);}
+  button.action:disabled{opacity:0.4;cursor:not-allowed;}
+  button.primary{
+    background:var(--clay);
+    color:var(--paper);
+    border-color:var(--clay);
+  }
+  button.primary:hover:not(:disabled){background:var(--clay-dark);}
+  .btn-row{display:flex;gap:8px;}
+
+  .note{
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:6px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="swatch-mark"></div>
+    <h1>Repaint</h1>
+  </header>
+  <p class="lead">Upload a room photo, tap the wall, then pick a colour — it paints instantly. Frames, furniture and other objects stay as they are.</p>
+
+  <div class="steps">
+    <div class="panel">
+      <div class="step-eyebrow">Step 1</div>
+      <h2>Upload your room photo</h2>
+      <p class="hint">A clear, well-lit photo works best.</p>
+      <label class="dropzone" id="dropzone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div class="label" id="uploadLabel">Click to upload a photo</div>
+        <div class="sub">JPG or PNG</div>
+        <input type="file" id="fileInput" accept="image/*">
+      </label>
+      <div class="field">
+        <label>Selection sensitivity <span class="val" id="toleranceVal">28</span></label>
+        <input type="range" id="tolerance" min="2" max="80" value="28" disabled>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="step-eyebrow">Step 2</div>
+      <h2>Tap the wall, pick a colour</h2>
+      <p class="hint">Tap a wall in the photo to select it (tap again on other walls too if needed). Then choose a colour — it paints right away.</p>
+      <div class="swatch-row" id="presetSwatches"></div>
+      <div class="custom-color-row">
+        <input type="color" id="colorPicker" value="#D9A94A" disabled>
+        <span class="hexlabel" id="hexLabel">#D9A94A — custom colour</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="canvas-stage" id="stage">
+      <div class="empty-state" id="emptyState">
+        <div class="swatch-mark-lg"></div>
+        Upload a photo to begin. Your image stays in your browser — nothing is sent anywhere.
+      </div>
+      <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+    <div class="footer-row">
+      <div class="badge"><span class="dot" id="statusDot" style="background:var(--sage);"></span><span id="statusText">No photo loaded yet</span></div>
+      <div class="btn-row">
+        <button class="action" id="resetBtn" disabled>Start over</button>
+        <button class="action primary" id="downloadBtn" disabled>Download result</button>
+      </div>
+    </div>
+    <p class="note">If a frame or object on the wall also gets coloured, tap directly on that object once — it'll be removed from the selection.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const MAX_DIM = 1100;
+
+  const fileInput = document.getElementById('fileInput');
+  const dropzone = document.getElementById('dropzone');
+  const uploadLabel = document.getElementById('uploadLabel');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const emptyState = document.getElementById('emptyState');
+
+  const toleranceInput = document.getElementById('tolerance');
+  const toleranceVal = document.getElementById('toleranceVal');
+  const colorPicker = document.getElementById('colorPicker');
+  const hexLabel = document.getElementById('hexLabel');
+  const presetSwatches = document.getElementById('presetSwatches');
+  const resetBtn = document.getElementById('resetBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const statusText = document.getElementById('statusText');
+  const statusDot = document.getElementById('statusDot');
+
+  let originalData = null; // Uint8ClampedArray clone, never mutated
+  let mask = null; // Uint8Array w*h
+  let W = 0, H = 0;
+  let targetColor = { r: 217, g: 169, b: 74 };
+  let hasPainted = false;
+
+  const presets = [
+    {hex:'#D9A94A', name:'Warm Gold'},
+    {hex:'#C1633D', name:'Terracotta'},
+    {hex:'#7C8B6F', name:'Sage'},
+    {hex:'#5C7A99', name:'Slate Blue'},
+    {hex:'#E8E2D6', name:'Soft Ivory'},
+    {hex:'#3D3A36', name:'Charcoal'},
+    {hex:'#9B5B73', name:'Dusty Mauve'},
+    {hex:'#A6B89A', name:'Sage Mist'}
+  ];
+
+  presets.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'swatch' + (i === 0 ? ' active' : '');
+    el.style.background = p.hex;
+    el.title = p.name + ' ' + p.hex;
+    el.addEventListener('click', () => {
+      colorPicker.value = p.hex;
+      setTargetColorFromHex(p.hex);
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+      render();
+    });
+    presetSwatches.appendChild(el);
+  });
+
+  function setTargetColorFromHex(hex){
+    const r = parseInt(hex.substr(1,2),16);
+    const g = parseInt(hex.substr(3,2),16);
+    const b = parseInt(hex.substr(5,2),16);
+    targetColor = {r,g,b};
+    hexLabel.textContent = hex.toUpperCase() + ' — custom colour';
+  }
+  setTargetColorFromHex('#D9A94A');
+
+  colorPicker.addEventListener('input', () => {
+    setTargetColorFromHex(colorPicker.value);
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    render();
+  });
+
+  // ---------- Upload ----------
+  dropzone.addEventListener('click', (e) => {
+    if (e.target !== fileInput) fileInput.click();
+  });
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) loadImage(file);
+  });
+
+  function loadImage(file){
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        const scale = Math.min(1, MAX_DIM / Math.max(w, h));
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        W = w; H = h;
+        originalData = new Uint8ClampedArray(ctx.getImageData(0,0,w,h).data);
+        mask = new Uint8Array(w*h);
+        hasPainted = false;
+        emptyState.style.display = 'none';
+        canvas.style.display = 'block';
+        toleranceInput.disabled = false;
+        colorPicker.disabled = false;
+        resetBtn.disabled = false;
+        downloadBtn.disabled = false;
+        setStatus('Photo loaded — tap a wall to select it', 'var(--sage)');
+        uploadLabel.textContent = 'Choose a different photo';
+        render();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  toleranceInput.addEventListener('input', () => { toleranceVal.textContent = toleranceInput.value; });
+
+  // ---------- Canvas click -> flood fill (toggle select / deselect) ----------
+  canvas.addEventListener('click', (e) => {
+    if (!originalData) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = Math.floor((e.clientX - rect.left) * scaleX);
+    const y = Math.floor((e.clientY - rect.top) * scaleY);
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+
+    const tol = parseInt(toleranceInput.value, 10);
+    const idx0 = y * W + x;
+    const alreadySelected = mask[idx0] === 1;
+    floodFill(x, y, tol, !alreadySelected);
+    hasPainted = true;
+    setStatus(alreadySelected ? 'Area removed from selection' : 'Wall painted with selected colour', alreadySelected ? 'var(--clay)' : 'var(--sage)');
+    render();
+  });
+
+  function floodFill(startX, startY, tolerance, setTo){
+    const idx0 = startY * W + startX;
+    const r0 = originalData[idx0*4], g0 = originalData[idx0*4+1], b0 = originalData[idx0*4+2];
+    const maxDist = tolerance * 4.5;
+
+    const visited = new Uint8Array(W*H);
+    const stack = [startX, startY];
+    visited[idx0] = 1;
+
+    while (stack.length){
+      const y = stack.pop();
+      const x = stack.pop();
+      const idx = y*W + x;
+      const r = originalData[idx*4], g = originalData[idx*4+1], b = originalData[idx*4+2];
+      const dr = r-r0, dg = g-g0, db = b-b0;
+      const dist = Math.sqrt(dr*dr + dg*dg + db*db);
+      if (dist > maxDist) continue;
+
+      mask[idx] = setTo ? 1 : 0;
+
+      if (x > 0 && !visited[idx-1]) { visited[idx-1]=1; stack.push(x-1, y); }
+      if (x < W-1 && !visited[idx+1]) { visited[idx+1]=1; stack.push(x+1, y); }
+      if (y > 0 && !visited[idx-W]) { visited[idx-W]=1; stack.push(x, y-1); }
+      if (y < H-1 && !visited[idx+W]) { visited[idx+W]=1; stack.push(x, y+1); }
+    }
+  }
+
+  // ---------- Colour math ----------
+  function rgbToHsl(r,g,b){
+    r/=255; g/=255; b/=255;
+    const max = Math.max(r,g,b), min = Math.min(r,g,b);
+    let h, s, l = (max+min)/2;
+    if (max === min){ h = 0; s = 0; }
+    else {
+      const d = max-min;
+      s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+      switch(max){
+        case r: h = (g-b)/d + (g<b?6:0); break;
+        case g: h = (b-r)/d + 2; break;
+        case b: h = (r-g)/d + 4; break;
+      }
+      h /= 6;
+    }
+    return [h,s,l];
+  }
+  function hue2rgb(p,q,t){
+    if (t<0) t+=1;
+    if (t>1) t-=1;
+    if (t<1/6) return p+(q-p)*6*t;
+    if (t<1/2) return q;
+    if (t<2/3) return p+(q-p)*(2/3-t)*6;
+    return p;
+  }
+  function hslToRgb(h,s,l){
+    let r,g,b;
+    if (s===0){ r=g=b=l; }
+    else {
+      const q = l < 0.5 ? l*(1+s) : l+s-l*s;
+      const p = 2*l-q;
+      r = hue2rgb(p,q,h+1/3);
+      g = hue2rgb(p,q,h);
+      b = hue2rgb(p,q,h-1/3);
+    }
+    return [r*255, g*255, b*255];
+  }
+
+  // ---------- Render ----------
+  function render(){
+    if (!originalData) return;
+    const out = new Uint8ClampedArray(originalData);
+    const [th, ts] = rgbToHsl(targetColor.r, targetColor.g, targetColor.b);
+
+    for (let i=0; i<W*H; i++){
+      if (!mask[i]) continue;
+      const idx = i*4;
+      const r = originalData[idx], g = originalData[idx+1], b = originalData[idx+2];
+      const [,, l] = rgbToHsl(r,g,b);
+      const [nr,ng,nb] = hslToRgb(th, ts, l);
+      out[idx]   = nr;
+      out[idx+1] = ng;
+      out[idx+2] = nb;
+    }
+
+    ctx.putImageData(new ImageData(out, W, H), 0, 0);
+  }
+
+  // ---------- Status / reset / download ----------
+  function setStatus(text, color){
+    statusText.textContent = text;
+    statusDot.style.background = color;
+  }
+
+  resetBtn.addEventListener('click', () => {
+    originalData = null;
+    mask = null;
+    canvas.style.display = 'none';
+    emptyState.style.display = 'block';
+    uploadLabel.textContent = 'Click to upload a photo';
+    toleranceInput.disabled = true;
+    colorPicker.disabled = true;
+    resetBtn.disabled = true;
+    downloadBtn.disabled = true;
+    setStatus('No photo loaded yet', 'var(--sage)');
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (!originalData) return;
+    const link = document.createElement('a');
+    link.download = 'repainted-room.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+})();
+</script>
+</body>
+</html>
